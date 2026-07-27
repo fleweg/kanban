@@ -32,7 +32,7 @@ import { sendResetEmail, describeAuthError } from "../services/auth";
 import { getAdminEmail } from "../services/firebaseClient";
 import { getBackendKind } from "../lib/runtimeConfig";
 import { registerUser } from "../services/flexweg-sqlite/userAuth";
-import { syncUsersFromApi } from "../services/flexweg-sqlite/users";
+import { adminSetPassword, syncUsersFromApi } from "../services/flexweg-sqlite/users";
 import { formatDate } from "../lib/utils";
 import { useAuth } from "../context/AuthContext";
 import type { UserRecord } from "../types";
@@ -48,6 +48,7 @@ export function UsersPage() {
   const [busyUid, setBusyUid] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [teamsEditing, setTeamsEditing] = useState<UserRecord | null>(null);
+  const [passwordEditing, setPasswordEditing] = useState<UserRecord | null>(null);
 
   const isSqlite = getBackendKind() === "flexweg-sqlite";
 
@@ -214,6 +215,19 @@ export function UsersPage() {
                       </button>
                     )}
 
+                    {isSqlite && (
+                      <button
+                        type="button"
+                        className="btn-secondary text-xs"
+                        title={isSelf ? t("users.setPasswordSelfTitle") : t("users.setPasswordTitle")}
+                        onClick={() => setPasswordEditing(u)}
+                        disabled={busy || isSelf}
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                        {t("users.setPassword")}
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       className="btn-secondary text-xs"
@@ -357,7 +371,137 @@ export function UsersPage() {
           }}
         />
       )}
+
+      {passwordEditing && (
+        <SetPasswordModal
+          user={passwordEditing}
+          onClose={() => setPasswordEditing(null)}
+          onDone={(email) => {
+            setPasswordEditing(null);
+            setError(null);
+            setInfo(t("users.setPasswordModal.success", { email }));
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+interface SetPasswordModalProps {
+  user: UserRecord;
+  onClose: () => void;
+  onDone: (email: string) => void;
+}
+
+// Admin-triggered password override. The user's next sign-in will use
+// this new password; existing sessions on other devices remain valid
+// until they hit a 401 from the server (or the admin also toggles
+// disabled). Symmetrical UX to the ProfileModal's "Change password"
+// section but without the currentPassword field, since the admin
+// doesn't know the user's old password.
+function SetPasswordModal({ user, onClose, onDone }: SetPasswordModalProps) {
+  const { t } = useTranslation();
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [show, setShow] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (submitting) return;
+    if (password.length < 8) {
+      setError(t("identity.errors.passwordTooShort"));
+      return;
+    }
+    if (password !== confirm) {
+      setError(t("profile.password.errors.mismatch"));
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await adminSetPassword(user.id, password);
+      onDone(user.email);
+    } catch (err) {
+      setError(describeAuthError(err) ?? (err as Error).message);
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t("users.setPasswordModal.title")}
+      description={t("users.setPasswordModal.intro", { email: user.email })}
+      footer={
+        <>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={submitting}>
+            {t("common.cancel")}
+          </button>
+          <button
+            type="submit"
+            form="set-password-form"
+            className="btn-primary"
+            disabled={submitting}
+          >
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <Loader2 className={"h-4 w-4 animate-spin " + (submitting ? "" : "hidden")} />
+              <span>
+                {submitting
+                  ? t("users.setPasswordModal.submitting")
+                  : t("users.setPasswordModal.submit")}
+              </span>
+            </span>
+          </button>
+        </>
+      }
+    >
+      <form id="set-password-form" onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="label" htmlFor="set-password-new">
+            {t("users.setPasswordModal.newLabel")}
+          </label>
+          <input
+            id="set-password-new"
+            type={show ? "text" : "password"}
+            className="input"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="new-password"
+            autoFocus
+          />
+          <p className="text-[11px] text-surface-500 mt-1 dark:text-surface-400">
+            {t("identity.fields.passwordHint")}
+          </p>
+        </div>
+        <div>
+          <label className="label" htmlFor="set-password-confirm">
+            {t("users.setPasswordModal.confirmLabel")}
+          </label>
+          <input
+            id="set-password-confirm"
+            type={show ? "text" : "password"}
+            className="input"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            required
+            autoComplete="new-password"
+          />
+        </div>
+        <label className="flex items-center gap-2 text-xs text-surface-600 dark:text-surface-300 cursor-pointer">
+          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
+          {show ? t("profile.password.hide") : t("profile.password.show")}
+        </label>
+        {error && (
+          <div className="rounded-lg bg-red-50 text-red-700 ring-1 ring-red-200 px-3 py-2 text-sm dark:bg-red-900/30 dark:text-red-300 dark:ring-red-700/50">
+            {error}
+          </div>
+        )}
+      </form>
+    </Modal>
   );
 }
 
