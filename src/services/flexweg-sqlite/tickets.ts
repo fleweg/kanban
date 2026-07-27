@@ -224,11 +224,14 @@ export type UpdateTicketInput = Partial<
     | "tagIds"
     | "asanaGid"
     | "asanaPermalinkUrl"
+    | "order"
   >
 >;
 
 // Map domain field name → SQL column name. Used to build dynamic
-// `SET col = ?, col = ?` clauses from a partial input.
+// `SET col = ?, col = ?` clauses from a partial input. `order` is a
+// SQLite reserved word so the column is quoted at the call site
+// (JSON_FIELDS is unrelated — it lists JSON-encoded columns).
 const COLUMN_BY_FIELD: Record<keyof UpdateTicketInput, string> = {
   title: "title",
   description: "description",
@@ -245,6 +248,7 @@ const COLUMN_BY_FIELD: Record<keyof UpdateTicketInput, string> = {
   tagIds: "tag_ids",
   asanaGid: "asana_gid",
   asanaPermalinkUrl: "asana_permalink_url",
+  order: `"order"`,
 };
 
 // Fields whose value is stored as a JSON-encoded string in SQLite.

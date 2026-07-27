@@ -164,6 +164,20 @@
       "emptyTitle": "Nenhum ticket corresponde a este filtro",
       "emptyDescription": "Nada atribuído dessa forma neste sprint.",
       "clear": "Limpar filtro"
+    },
+    "groupByEpic": {
+      "label": "Agrupar por epic",
+      "title": "Agrupar tickets por epic (faixas)"
+    }
+  },
+  "epics": {
+    "section": {
+      "noEpic": "Sem epic",
+      "collapse": "Recolher",
+      "expand": "Expandir",
+      "empty": "Nenhum ticket nesta secção",
+      "ticketCount_one": "{{count}} ticket",
+      "ticketCount_other": "{{count}} tickets"
     }
   },
   "profile": {
