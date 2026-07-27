@@ -271,6 +271,20 @@
       "emptyTitle": "No tickets match this filter",
       "emptyDescription": "Nothing assigned that way in this sprint.",
       "clear": "Clear filter"
+    },
+    "groupByEpic": {
+      "label": "Group by epic",
+      "title": "Group tickets by epic (swimlanes)"
+    }
+  },
+  "epics": {
+    "section": {
+      "noEpic": "No epic",
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "empty": "No tickets in this section",
+      "ticketCount_one": "{{count}} ticket",
+      "ticketCount_other": "{{count}} tickets"
     }
   },
   "profile": {

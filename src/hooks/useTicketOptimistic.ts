@@ -20,6 +20,7 @@ export interface TicketOverride {
   status?: string | null;
   order?: number;
   progress?: number;
+  epicId?: string | null;
 }
 
 export interface UseTicketOptimistic {
@@ -45,7 +46,8 @@ export function useTicketOptimistic(tickets: Ticket[]): UseTicketOptimistic {
         const statusOk = override.status === undefined || t.status === override.status;
         const orderOk = override.order === undefined || t.order === override.order;
         const progressOk = override.progress === undefined || t.progress === override.progress;
-        if (statusOk && orderOk && progressOk) {
+        const epicOk = override.epicId === undefined || (t.epicId ?? null) === override.epicId;
+        if (statusOk && orderOk && progressOk && epicOk) {
           next.delete(id);
           changed = true;
         }

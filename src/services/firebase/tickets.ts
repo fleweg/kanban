@@ -142,6 +142,7 @@ export type UpdateTicketInput = Partial<
     | "tagIds"
     | "asanaGid"
     | "asanaPermalinkUrl"
+    | "order"
   >
 >;
 

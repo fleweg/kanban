@@ -164,6 +164,20 @@
       "emptyTitle": "Keine Tickets entsprechen diesem Filter",
       "emptyDescription": "Im Sprint ist nichts entsprechend zugewiesen.",
       "clear": "Filter zurücksetzen"
+    },
+    "groupByEpic": {
+      "label": "Nach Epic gruppieren",
+      "title": "Tickets nach Epic gruppieren (Swimlanes)"
+    }
+  },
+  "epics": {
+    "section": {
+      "noEpic": "Ohne Epic",
+      "collapse": "Einklappen",
+      "expand": "Ausklappen",
+      "empty": "Keine Tickets in diesem Bereich",
+      "ticketCount_one": "{{count}} Ticket",
+      "ticketCount_other": "{{count}} Tickets"
     }
   },
   "profile": {

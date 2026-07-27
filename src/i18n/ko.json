@@ -164,6 +164,20 @@
       "emptyTitle": "이 필터에 일치하는 티켓이 없습니다",
       "emptyDescription": "이 스프린트에 해당 방식으로 할당된 항목이 없습니다.",
       "clear": "필터 지우기"
+    },
+    "groupByEpic": {
+      "label": "에픽별 그룹",
+      "title": "에픽별로 티켓 그룹화 (스윔레인)"
+    }
+  },
+  "epics": {
+    "section": {
+      "noEpic": "에픽 없음",
+      "collapse": "접기",
+      "expand": "펼치기",
+      "empty": "이 섹션에 티켓이 없습니다",
+      "ticketCount_one": "티켓 {{count}}개",
+      "ticketCount_other": "티켓 {{count}}개"
     }
   },
   "profile": {

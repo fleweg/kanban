@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Flag, LayoutGrid, Plus } from "lucide-react";
+import { Flag, Layers, LayoutGrid, Plus } from "lucide-react";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -10,11 +10,14 @@ import { EndSprintModal } from "../components/sprints/EndSprintModal";
 import { TicketModal } from "../components/tickets/TicketModal";
 import { useAppData } from "../context/AppDataContext";
 import { useAuth } from "../context/AuthContext";
-import { displayNameOf, formatDate } from "../lib/utils";
+import { cn, displayNameOf, formatDate } from "../lib/utils";
+import { readBooleanPref, writeBooleanPref } from "../lib/uiPrefs";
 
 // "all" = no filter, "me" = the currently signed-in user's tickets,
 // anything else is a user uid (rendered to "Tickets assigned to X").
 type AssigneeFilter = "all" | "me" | string;
+
+const GROUP_BY_EPIC_STORAGE_KEY = "kanbanSprintGroupByEpic";
 
 export function ActiveSprintPage() {
   const { t } = useTranslation();
@@ -27,6 +30,16 @@ export function ActiveSprintPage() {
   // filter resets on reload / route change. Most users want a quick
   // "show me my work" toggle, not a sticky setting.
   const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
+  // Group by epic (swimlanes). Persisted across reloads because this
+  // is a sticky preference — matches how Jira remembers it. Default
+  // on so first-time users see the epic layout right away.
+  const [groupByEpic, setGroupByEpicState] = useState<boolean>(() =>
+    readBooleanPref(GROUP_BY_EPIC_STORAGE_KEY, true),
+  );
+  const setGroupByEpic = useCallback((v: boolean) => {
+    setGroupByEpicState(v);
+    writeBooleanPref(GROUP_BY_EPIC_STORAGE_KEY, v);
+  }, []);
 
   const unfinishedCount = useMemo(() => {
     if (!activeSprint || !workflow?.completedColumnId) return 0;
@@ -87,6 +100,20 @@ export function ActiveSprintPage() {
               <span className="sm:hidden">Active</span>
               <span className="hidden sm:inline">Active · started {formatDate(activeSprint.startedAt)}</span>
             </Badge>
+            <button
+              type="button"
+              onClick={() => setGroupByEpic(!groupByEpic)}
+              className={cn(
+                "btn-secondary whitespace-nowrap",
+                groupByEpic &&
+                  "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-700/50",
+              )}
+              title={t("sprint.groupByEpic.title")}
+              aria-pressed={groupByEpic}
+            >
+              <Layers className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("sprint.groupByEpic.label")}</span>
+            </button>
             <select
               // Full-width on mobile so the dropdown is comfortable to
               // tap; capped at 180 from sm+ so it stays compact next to
@@ -152,7 +179,12 @@ export function ActiveSprintPage() {
           }
         />
       ) : (
-        <KanbanBoard workflow={workflow} tickets={filteredTickets} sprintId={activeSprint.id} />
+        <KanbanBoard
+          workflow={workflow}
+          tickets={filteredTickets}
+          sprintId={activeSprint.id}
+          groupByEpic={groupByEpic}
+        />
       )}
 
       <EndSprintModal

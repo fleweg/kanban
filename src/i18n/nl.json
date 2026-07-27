@@ -164,6 +164,20 @@
       "emptyTitle": "Geen tickets komen overeen met dit filter",
       "emptyDescription": "Niets op deze manier toegewezen in deze sprint.",
       "clear": "Filter wissen"
+    },
+    "groupByEpic": {
+      "label": "Groeperen per epic",
+      "title": "Tickets per epic groeperen (swimlanes)"
+    }
+  },
+  "epics": {
+    "section": {
+      "noEpic": "Zonder epic",
+      "collapse": "Inklappen",
+      "expand": "Uitklappen",
+      "empty": "Geen tickets in dit gedeelte",
+      "ticketCount_one": "{{count}} ticket",
+      "ticketCount_other": "{{count}} tickets"
     }
   },
   "profile": {
