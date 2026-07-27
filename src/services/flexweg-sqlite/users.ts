@@ -24,6 +24,7 @@ import { sqlBatch, sqlExec, sqlQuery } from "./client";
 import { notifyPotentialChange, subscribeWithPolling } from "./subscriptions";
 import { ensureSchema } from "./schema";
 import {
+  adminResetPassword as apiAdminResetPassword,
   deleteUser as apiDeleteUser,
   fetchCurrentUser,
   listUsers as apiListUsers,
@@ -249,6 +250,15 @@ export async function deleteUserRecord(uid: string): Promise<void> {
   await apiDeleteUser(uidToApiId(uid));
   await sqlExec("DELETE FROM users WHERE uid = ?", [uid]);
   notifyPotentialChange();
+}
+
+// Admin-only: overwrite the bcrypt-hashed password on the server for a
+// user who forgot theirs. The new password takes effect on the user's
+// next sign-in — existing sessions are NOT revoked server-side (that's
+// the auth API's responsibility). No local cache to touch: passwords
+// are never mirrored client-side.
+export async function adminSetPassword(uid: string, newPassword: string): Promise<void> {
+  await apiAdminResetPassword(uidToApiId(uid), newPassword);
 }
 
 // Admin convenience: pull every registered user from the auth API

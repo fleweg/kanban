@@ -69,6 +69,9 @@
     "resetPassword": "Reset password",
     "resetPasswordTitle": "Send password reset email",
     "resetPasswordSent": "Reset email sent to {{email}}.",
+    "setPassword": "Set password",
+    "setPasswordTitle": "Set a new password for this user",
+    "setPasswordSelfTitle": "Use your profile menu to change your own password",
     "demote": "Demote",
     "demoteTitle": "Demote to user",
     "demoteBootstrapTitle": "Bootstrap admin cannot be demoted",
@@ -101,6 +104,15 @@
       "intro": "Create an account on the SQLite Auth API. The new user can sign in straight away with these credentials.",
       "submit": "Create account",
       "submitting": "Creating…"
+    },
+    "setPasswordModal": {
+      "title": "Set a new password",
+      "intro": "Type a new password for {{email}}. They'll use it on their next sign-in.",
+      "newLabel": "New password",
+      "confirmLabel": "Confirm new password",
+      "submit": "Set password",
+      "submitting": "Setting…",
+      "success": "New password set for {{email}}."
     }
   },
   "setup": {
