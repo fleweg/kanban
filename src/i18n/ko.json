@@ -168,7 +168,8 @@
     "groupByEpic": {
       "label": "에픽별 그룹",
       "title": "에픽별로 티켓 그룹화 (스윔레인)"
-    }
+    },
+    "backToStart": "첫 번째 열로 돌아가기"
   },
   "epics": {
     "section": {

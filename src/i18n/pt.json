@@ -168,7 +168,8 @@
     "groupByEpic": {
       "label": "Agrupar por epic",
       "title": "Agrupar tickets por epic (faixas)"
-    }
+    },
+    "backToStart": "Voltar à primeira coluna"
   },
   "epics": {
     "section": {

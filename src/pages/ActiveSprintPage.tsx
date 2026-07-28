@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type UIEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Flag, Layers, LayoutGrid, Plus } from "lucide-react";
+import { ChevronsLeft, Flag, Layers, LayoutGrid, Plus } from "lucide-react";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -39,6 +39,21 @@ export function ActiveSprintPage() {
   const setGroupByEpic = useCallback((v: boolean) => {
     setGroupByEpicState(v);
     writeBooleanPref(GROUP_BY_EPIC_STORAGE_KEY, v);
+  }, []);
+
+  // "Back to first column" button — visible once the user has scrolled
+  // more than 50px horizontally into the board. Uses a ref on the
+  // board scroll wrapper so the button doesn't need to know KanbanBoard
+  // internals. Threshold + prev===next guard avoid re-render churn on
+  // every scroll event (fires at up to 60Hz).
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [showBackToStart, setShowBackToStart] = useState(false);
+  const handleBoardScroll = useCallback((e: UIEvent<HTMLDivElement>) => {
+    const next = e.currentTarget.scrollLeft > 50;
+    setShowBackToStart((prev) => (prev === next ? prev : next));
+  }, []);
+  const scrollToStart = useCallback(() => {
+    scrollRef.current?.scrollTo({ left: 0, behavior: "smooth" });
   }, []);
 
   const unfinishedCount = useMemo(() => {
@@ -85,7 +100,16 @@ export function ActiveSprintPage() {
   }
 
   return (
-    <div className="p-4 md:p-8">
+    // Bounded to viewport height so the board area gets its own
+    // internal scroll (flex-1 min-h-0 overflow-auto below). This is
+    // what makes `sticky top-0` on the column headers work: they
+    // stick within the board scroll container instead of getting
+    // detached by an intermediate `overflow-x-auto` ancestor.
+    // 96px on mobile accounts for the fixed Topbar (h-14 + nav row);
+    // desktop has no topbar so full viewport height is available.
+    // `relative` anchors the absolute-positioned "back to first column"
+    // FAB at the bottom-right of the sprint viewport.
+    <div className="relative flex flex-col p-4 md:p-8 h-[calc(100dvh-96px)] md:h-screen overflow-hidden">
       <PageHeader
         title={activeSprint.name}
         description={activeSprint.goal || "Active sprint board."}
@@ -179,12 +203,22 @@ export function ActiveSprintPage() {
           }
         />
       ) : (
-        <KanbanBoard
-          workflow={workflow}
-          tickets={filteredTickets}
-          sprintId={activeSprint.id}
-          groupByEpic={groupByEpic}
-        />
+        // Single scroll container for both axes: vertical for long
+        // columns, horizontal for wide boards. Negative margins +
+        // matching padding let the scroll extend edge-to-edge inside
+        // the padded page frame, so the scrollbar sits flush against
+        // the viewport edges instead of the padded content area.
+        <div
+          ref={scrollRef}
+          onScroll={handleBoardScroll}
+          className="flex-1 min-h-0 overflow-auto -mx-4 md:-mx-8 px-4 md:px-8"
+        >
+          <KanbanBoard
+            workflow={workflow}
+            tickets={filteredTickets}
+            groupByEpic={groupByEpic}
+          />
+        </div>
       )}
 
       <EndSprintModal
@@ -202,6 +236,27 @@ export function ActiveSprintPage() {
         defaultStatus={workflow.columns[0]?.id}
         workflow={workflow}
       />
+
+      {/* Kept in the DOM at all times — opacity + pointer-events lets
+          us fade it in/out without a mount/unmount flash and without
+          blocking clicks on tickets underneath when hidden. */}
+      <button
+        type="button"
+        onClick={scrollToStart}
+        className={cn(
+          "absolute bottom-4 right-4 md:bottom-6 md:right-6 z-30",
+          "h-11 w-11 rounded-full shadow-lg ring-1 ring-surface-200",
+          "bg-white text-surface-700 hover:bg-surface-50",
+          "dark:bg-surface-800 dark:text-surface-100 dark:ring-surface-700 dark:hover:bg-surface-700",
+          "flex items-center justify-center",
+          "transition-opacity duration-200",
+          showBackToStart ? "opacity-100" : "opacity-0 pointer-events-none",
+        )}
+        aria-label={t("sprint.backToStart")}
+        title={t("sprint.backToStart")}
+      >
+        <ChevronsLeft className="h-5 w-5" />
+      </button>
     </div>
   );
 }
