@@ -168,7 +168,8 @@
     "groupByEpic": {
       "label": "Grouper par epic",
       "title": "Grouper les tickets par epic (couloirs)"
-    }
+    },
+    "backToStart": "Revenir à la première colonne"
   },
   "epics": {
     "section": {

@@ -168,7 +168,8 @@
     "groupByEpic": {
       "label": "Nach Epic gruppieren",
       "title": "Tickets nach Epic gruppieren (Swimlanes)"
-    }
+    },
+    "backToStart": "Zurück zur ersten Spalte"
   },
   "epics": {
     "section": {

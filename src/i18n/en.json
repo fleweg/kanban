@@ -287,7 +287,8 @@
     "groupByEpic": {
       "label": "Group by epic",
       "title": "Group tickets by epic (swimlanes)"
-    }
+    },
+    "backToStart": "Back to first column"
   },
   "epics": {
     "section": {

@@ -168,7 +168,8 @@
     "groupByEpic": {
       "label": "Agrupar por epic",
       "title": "Agrupar tickets por epic (calles)"
-    }
+    },
+    "backToStart": "Volver a la primera columna"
   },
   "epics": {
     "section": {

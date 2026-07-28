@@ -21,7 +21,6 @@ import type { Ticket, Workflow, WorkflowColumn } from "../../types";
 interface KanbanBoardProps {
   workflow: Workflow;
   tickets: Ticket[];
-  sprintId: string;
   groupByEpic?: boolean;
 }
 
@@ -59,11 +58,10 @@ function buildSwimlanes(
   });
 }
 
-export function KanbanBoard({ workflow, tickets, sprintId, groupByEpic = false }: KanbanBoardProps) {
+export function KanbanBoard({ workflow, tickets, groupByEpic = false }: KanbanBoardProps) {
   const asanaConfig = useAsanaConfig();
   const { epics } = useAppData();
   const [editingTicket, setEditingTicket] = useState<Ticket | null>(null);
-  const [creatingInColumn, setCreatingInColumn] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() =>
     readCollapsedSet(SWIMLANE_COLLAPSED_STORAGE_KEY),
   );
@@ -185,66 +183,67 @@ export function KanbanBoard({ workflow, tickets, sprintId, groupByEpic = false }
     }
   }
 
+  // No overflow-x-auto here — the parent (ActiveSprintPage's flex-1
+  // wrapper) is a single scroll container for BOTH axes. Nesting an
+  // overflow-x-auto inside would break sticky top-0 on the column
+  // headers (per CSS spec, overflow-x auto implies overflow-y auto
+  // for the containing block, scoping sticky to the nested container).
   const renderFlat = () => (
-    <div className="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 md:mx-0 md:px-0">
+    <div className="flex gap-4 pb-4">
       {workflow.columns.map((column) => (
         <KanbanColumn
           key={column.id}
           column={column}
           tickets={flatTicketsByColumn?.[column.id] ?? []}
           onTicketClick={setEditingTicket}
-          onAddTicket={(colId) => setCreatingInColumn(colId)}
         />
       ))}
     </div>
   );
 
   const renderSwimlanes = (lanes: SwimlaneData[]) => (
-    // Single scroll container wraps every swimlane + the column header
-    // strip so horizontal scrolling stays in sync — dragging in the
-    // "In progress" column of swimlane A lines up with the same column
-    // in swimlane B without a per-row scroll offset.
-    <div className="overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-4">
-      <div className="min-w-fit space-y-4">
-        {/* Column header strip repeated once at the top so the columns
-            stay labelled while the user scrolls between swimlanes. */}
-        <div className="flex gap-4 pb-1">
-          {workflow.columns.map((column) => (
-            <ColumnHeaderStrip key={column.id} column={column} />
-          ))}
-        </div>
-        {lanes.map((lane) => {
-          const isCollapsed = collapsed.has(lane.key);
-          return (
-            <section key={lane.key} className="space-y-2">
-              {/* sticky left-0 keeps the epic header visible even when
-                  the user scrolls horizontally to the far-right columns. */}
-              <EpicSectionHeader
-                epic={lane.epic}
-                ticketCount={lane.totalCount}
-                collapsed={isCollapsed}
-                onToggle={() => toggleCollapsed(lane.key)}
-                onEpicClick={(epic) => setEditingTicket(epic)}
-                className="sticky left-0 z-10 bg-surface-50/95 backdrop-blur-sm dark:bg-surface-950/95 rounded-md"
-              />
-              {!isCollapsed && (
-                <div className="flex gap-4">
-                  {workflow.columns.map((column) => (
-                    <KanbanColumn
-                      key={column.id}
-                      column={column}
-                      tickets={lane.ticketsByColumn[column.id] ?? []}
-                      onTicketClick={setEditingTicket}
-                      droppableId={encodeSwimlaneDroppableId(lane.key, column.id)}
-                      hideHeader
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          );
-        })}
+    <div className="min-w-fit space-y-4 pb-4">
+      {/* Column header strip repeated once at the top so the columns
+          stay labelled while the user scrolls between swimlanes.
+          sticky top-0 keeps it visible during vertical scroll — the
+          bg mimics the page bg so tickets scrolling underneath don't
+          bleed through. */}
+      <div className="sticky top-0 z-20 flex gap-4 pt-2 pb-1 bg-surface-50 dark:bg-surface-950">
+        {workflow.columns.map((column) => (
+          <ColumnHeaderStrip key={column.id} column={column} />
+        ))}
       </div>
+      {lanes.map((lane) => {
+        const isCollapsed = collapsed.has(lane.key);
+        return (
+          <section key={lane.key} className="space-y-2">
+            {/* sticky left-0 keeps the epic header visible even when
+                the user scrolls horizontally to the far-right columns. */}
+            <EpicSectionHeader
+              epic={lane.epic}
+              ticketCount={lane.totalCount}
+              collapsed={isCollapsed}
+              onToggle={() => toggleCollapsed(lane.key)}
+              onEpicClick={(epic) => setEditingTicket(epic)}
+              className="sticky left-0 z-10 bg-surface-50/95 backdrop-blur-sm dark:bg-surface-950/95 rounded-md"
+            />
+            {!isCollapsed && (
+              <div className="flex gap-4">
+                {workflow.columns.map((column) => (
+                  <KanbanColumn
+                    key={column.id}
+                    column={column}
+                    tickets={lane.ticketsByColumn[column.id] ?? []}
+                    onTicketClick={setEditingTicket}
+                    droppableId={encodeSwimlaneDroppableId(lane.key, column.id)}
+                    hideHeader
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 
@@ -258,14 +257,6 @@ export function KanbanBoard({ workflow, tickets, sprintId, groupByEpic = false }
         open={Boolean(editingTicket)}
         onClose={() => setEditingTicket(null)}
         ticket={editingTicket}
-        workflow={workflow}
-      />
-
-      <TicketModal
-        open={Boolean(creatingInColumn)}
-        onClose={() => setCreatingInColumn(null)}
-        defaultSprintId={sprintId}
-        defaultStatus={creatingInColumn}
         workflow={workflow}
       />
     </>

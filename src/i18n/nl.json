@@ -168,7 +168,8 @@
     "groupByEpic": {
       "label": "Groeperen per epic",
       "title": "Tickets per epic groeperen (swimlanes)"
-    }
+    },
+    "backToStart": "Terug naar de eerste kolom"
   },
   "epics": {
     "section": {
