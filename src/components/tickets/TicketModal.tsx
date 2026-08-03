@@ -1,9 +1,9 @@
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
-import { ExternalLink, Link2, Loader2, RefreshCw, Trash2, Unlink } from "lucide-react";
+import { ExternalLink, Inbox, Link2, Loader2, RefreshCw, Trash2, Unlink } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { RichTextEditor } from "../ui/RichTextEditor";
 import { autoProgressForStatus, checklistProgress, cn, displayNameOf, PRIORITIES, formatDateTime } from "../../lib/utils";
-import { createTicket, deleteTicket, moveTicketToTeam, updateTicket } from "../../services/tickets";
+import { createTicket, deleteTicket, moveTicketToBacklog, moveTicketToTeam, updateTicket } from "../../services/tickets";
 import { useAppData } from "../../context/AppDataContext";
 import { useAuth } from "../../context/AuthContext";
 import { UserAvatar } from "../users/UserAvatar";
@@ -361,6 +361,19 @@ export function TicketModal({
     }
   }
 
+  async function handleMoveToBacklog() {
+    if (!isEdit || !ticket) return;
+    if (!window.confirm(`Move "${ticket.title}" back to the backlog?`)) return;
+    setSubmitting(true);
+    try {
+      await moveTicketToBacklog(ticket.id);
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+      setSubmitting(false);
+    }
+  }
+
   const creator = isEdit && ticket ? getUserById(ticket.createdBy) : null;
   const commentCount = ticket?.commentCount ?? 0;
   // Read the live ticket from context so the Checklist tab badge stays in
@@ -420,6 +433,20 @@ export function TicketModal({
             >
               <Trash2 className="h-4 w-4" />
               Delete
+            </button>
+          )}
+          {/* Only shown for tickets currently assigned to a sprint —
+              epics never have a sprintId so this stays hidden for them. */}
+          {isEdit && !isEpicForm && Boolean(ticket?.sprintId) && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleMoveToBacklog}
+              disabled={submitting}
+              title="Remove this ticket from the sprint and send it back to the backlog"
+            >
+              <Inbox className="h-4 w-4" />
+              Move to backlog
             </button>
           )}
           <button type="button" className="btn-secondary" onClick={onClose} disabled={submitting}>
